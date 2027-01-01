@@ -29,6 +29,7 @@
     "electron-builder": "^24.0.0"
   },
   "build": {
+    "publish": null,
     "appId": "com.codefox.app",
     "productName": "CodeFox",
     "icon": "build/icon.png",

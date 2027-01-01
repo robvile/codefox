@@ -31,6 +31,7 @@ check('installer has one unversioned name', pkg.build && pkg.build.artifactName 
 check('build scripts clean dist first', typeof pkg.scripts['build:win'] === 'string' && pkg.scripts['build:win'].includes('npm run clean'));
 check('package.json has test script', typeof pkg.scripts.test === 'string' && pkg.scripts.test.includes('test/smoke.js'));
 check('linux build never publishes', pkg.scripts['build:linux'].includes('electron-builder --linux --publish never'));
+check('build publish provider is disabled for CI', pkg.build.publish === null);
 check('linux artifact is versioned and space-free', pkg.build.linux.artifactName === 'CodeFox-${version}.${ext}' && pkg.build.productName === 'CodeFox');
 check('linux desktop entry names CodeFox', pkg.build.linux.desktop.Name === 'CodeFox' && pkg.build.linux.desktop.StartupWMClass === 'CodeFox');
 check('deb after-install fixes the sandbox', pkg.build.deb.afterInstall === 'build-resources/linux-after-install.sh'
