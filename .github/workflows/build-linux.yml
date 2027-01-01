@@ -1,0 +1,53 @@
+name: Build Linux installer
+
+# Builds the CodeFox .deb and AppImage on GitHub and publishes them as
+# assets on a GitHub Release, so no local dev clone is needed to install
+# on Ubuntu. Every push to main builds and replaces the assets on the
+# linux-v<version> release for the version in package.json.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-linux-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install packaging tools
+        run: sudo apt-get update && sudo apt-get install -y fakeroot libfuse2
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Linux installer
+        run: npm run build:linux -- --publish never
+
+      - name: Publish to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          TAG="linux-v${VERSION}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --title "CodeFox v${VERSION} (Linux)" \
+              --notes "Linux installer built by GitHub Actions. Download the .deb and install it with: sudo apt install ./CodeFox-${VERSION}.deb"
+          fi
+          gh release edit "$TAG" \
+            --notes "Linux installer built by GitHub Actions from commit ${GITHUB_SHA}. Download the .deb and install it with: sudo apt install ./CodeFox-${VERSION}.deb. An AppImage is attached too: chmod +x CodeFox-${VERSION}.AppImage and run it."
+          gh release upload "$TAG" dist/*.deb dist/*.AppImage --clobber
