@@ -35,13 +35,18 @@ const OLLAMA_PATHS = [
   'C:\\Users\\' + (process.env.USERNAME || 'user') + '\\scoop\\apps\\ollama\\current\\ollama.exe',
   // Winget default
   'C:\\Users\\' + (process.env.USERNAME || 'user') + '\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Ollama.Ollama_Microsoft.Winget.Source_8wekyb3d8bbwe\\ollama.exe',
+  // Linux / macOS standard install locations
+  '/usr/local/bin/ollama',
+  '/usr/bin/ollama',
+  '/opt/homebrew/bin/ollama',
 ];
 
 // Also try PATH resolution
 function findOllamaOnPath() {
   try {
     const { execSync } = require('child_process');
-    const result = execSync('where ollama', { timeout: 3000 }).toString().trim().split('\n')[0].trim();
+    const finder = process.platform === 'win32' ? 'where' : 'which';
+    const result = execSync(finder + ' ollama', { timeout: 3000 }).toString().trim().split('\n')[0].trim();
     if (result && fs.existsSync(result)) return result;
   } catch {}
   return null;
@@ -944,11 +949,14 @@ ipcMain.handle('fs:readDir', (_, dirPath) => {
 });
 
 ipcMain.handle('fs:pickExe', async (_, title) => {
-  const result = await dialog.showOpenDialog(mainWindow, {
+  // The .exe filter only makes sense on Windows; on Linux the Unity
+  // Editor binary has no extension and a filter would hide it.
+  const opts = {
     title: title || 'Select an executable',
-    filters: [{ name: 'Executable', extensions: ['exe'] }],
     properties: ['openFile']
-  });
+  };
+  if (process.platform === 'win32') opts.filters = [{ name: 'Executable', extensions: ['exe'] }];
+  const result = await dialog.showOpenDialog(mainWindow, opts);
   return result.canceled ? null : result.filePaths[0];
 });
 
@@ -2290,11 +2298,13 @@ ipcMain.handle('ollama:setPath', async (_, customPath) => {
 });
 
 ipcMain.handle('ollama:pickExe', async () => {
-  const result = await dialog.showOpenDialog(mainWindow, {
-    title: 'Find ollama.exe',
-    filters: [{ name: 'Executable', extensions: ['exe'] }],
+  const isWin = process.platform === 'win32';
+  const opts = {
+    title: isWin ? 'Find ollama.exe' : 'Find ollama',
     properties: ['openFile']
-  });
+  };
+  if (isWin) opts.filters = [{ name: 'Executable', extensions: ['exe'] }];
+  const result = await dialog.showOpenDialog(mainWindow, opts);
   if (result.canceled) return null;
   const chosen = result.filePaths[0];
   setCustomOllamaPath(chosen);

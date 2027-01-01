@@ -12,7 +12,7 @@
     "build": "node scripts/embed-bridge.js && node scripts/prepare-icons.js && npm run clean && electron-builder",
     "build:win": "node scripts/embed-bridge.js && node scripts/prepare-icons.js && npm run clean && electron-builder --win",
     "build:mac": "node scripts/embed-bridge.js && node scripts/prepare-icons.js && npm run clean && electron-builder --mac",
-    "build:linux": "node scripts/embed-bridge.js && node scripts/prepare-icons.js && npm run clean && electron-builder --linux",
+    "build:linux": "node scripts/embed-bridge.js && node scripts/prepare-icons.js && npm run clean && electron-builder --linux --publish never",
     "test": "node test/smoke.js",
     "eval": "node scripts/eval-runner.js --suite canary",
     "eval:canary": "node scripts/eval-runner.js --suite canary",
@@ -99,10 +99,30 @@
     },
     "linux": {
       "target": [
-        "AppImage",
-        "deb"
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
-      "category": "Development"
+      "category": "Development",
+      "icon": "build/icons",
+      "artifactName": "CodeFox-${version}.${ext}",
+      "synopsis": "Local AI coding assistant for Unity projects",
+      "maintainer": "Rob DeVille <rob@rhendstudios.com>",
+      "description": "Local AI coding assistant that runs entirely on your machine, with LM Studio (default) or Ollama.",
+      "desktop": {
+        "Name": "CodeFox",
+        "StartupWMClass": "CodeFox",
+        "Comment": "Local AI coding assistant for Unity projects"
+      }
     },
     "nsis": {
       "oneClick": false,
@@ -111,6 +131,22 @@
       "createStartMenuShortcut": true,
       "shortcutName": "CodeFox"
     },
-    "artifactName": "CodeFox-Setup.${ext}"
+    "artifactName": "CodeFox-Setup.${ext}",
+    "deb": {
+      "afterInstall": "build-resources/linux-after-install.sh",
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0",
+        "libgbm1",
+        "libasound2"
+      ]
+    }
   }
 }

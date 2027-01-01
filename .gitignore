@@ -14,3 +14,4 @@ build/icon.ico
 unity-bridge-source.js
 eval-work/
 eval/results/
+build/icons/*.png

@@ -235,7 +235,7 @@ function createEngine(deps) {
   async function status(projectPath) {
     if (!isRepo(projectPath, f)) return { ok: false, reason: 'not-a-repo', error: 'Not a git repository — no .git folder in this project.' };
     const git = await findGit();
-    if (!git.found) return { ok: false, reason: 'git-not-found', error: 'Git is not installed or not on PATH. Install Git for Windows, or set the git exe path in Settings → Advanced.' };
+    if (!git.found) return { ok: false, reason: 'git-not-found', error: 'Git is not installed or not on PATH. Install Git, or set the git executable path in Settings → Advanced.' };
     const r = await runGit(projectPath, ['status', '--porcelain=v1', '-uall'], STATUS_TIMEOUT_MS);
     if (r.code !== 0) return { ok: false, reason: 'git-error', error: 'git status failed: ' + String((r.stderr || r.stdout || '').trim()).slice(0, 300) };
     const parsed = parsePorcelainStatus(r.stdout);

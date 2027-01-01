@@ -2,7 +2,7 @@
 // workflow files (split out of comfyui.js in v0.17.0).
 //
 // Plain Node, no Electron dependency. The scan checks the standard
-// Windows locations for a ComfyUI install (Desktop user data,
+// standard locations for a ComfyUI install (Desktop user data,
 // Documents, portable installs, the program folder, Desktop 1.x
 // locations, and whatever Desktop's own config points at) and
 // reports exactly what it found at each place — never invented.
@@ -15,12 +15,29 @@ const os = require('os');
 const path = require('path');
 const { parseWorkflowGraph, describeSimpleForm, isWorkflowGraph, isWorkflowJsonFile, slugifyWorkflowId } = require('./comfyui-workflows');
 
+
+// Per-platform config/data roots. On Windows these are the APPDATA /
+// LOCALAPPDATA folders ComfyUI Desktop uses; on Linux the XDG config
+// and data dirs (~/.config, ~/.local/share), where a Desktop or
+// source install keeps the same ComfyUI folder layout. A source
+// install in ~/ComfyUI is covered by the Home folder candidate.
+function defaultAppData(home) {
+  if (process.platform === 'win32') return process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
+  if (process.platform === 'darwin') return path.join(home, 'Library', 'Application Support');
+  return process.env.XDG_CONFIG_HOME || path.join(home, '.config');
+}
+function defaultLocalAppData(home) {
+  if (process.platform === 'win32') return process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
+  if (process.platform === 'darwin') return path.join(home, 'Library', 'Application Support');
+  return process.env.XDG_DATA_HOME || path.join(home, '.local', 'share');
+}
+
 // Where ComfyUI Desktop keeps user workflows, when it can be found.
 // Checked in order; returns '' when none of the usual folders exist
 // — the user then picks a folder by hand. Never invented.
 function defaultWorkflowsDir() {
   const home = os.homedir();
-  const appData = process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
+  const appData = defaultAppData(home);
   const candidates = [
     path.join(appData, 'ComfyUI', 'user', 'default', 'workflows'),
     path.join(home, 'Documents', 'ComfyUI', 'workflows'),
@@ -84,16 +101,16 @@ function countModels(modelsDir) {
 function comfyuiCandidateRoots(overrides) {
   const o = overrides || {};
   const home = o.home || os.homedir();
-  const appData = o.appData || process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
-  const localAppData = o.localAppData || process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
-  const drives = o.drives !== undefined ? o.drives : ['C:', 'D:'];
+  const appData = o.appData || defaultAppData(home);
+  const localAppData = o.localAppData || defaultLocalAppData(home);
+  const drives = o.drives !== undefined ? o.drives : (process.platform === 'win32' ? ['C:', 'D:'] : []);
   const roots = [
     { label: 'ComfyUI Desktop user data', path: path.join(appData, 'ComfyUI') },
     { label: 'Documents', path: path.join(home, 'Documents', 'ComfyUI') },
     { label: 'Home folder', path: path.join(home, 'ComfyUI') },
   ];
   for (const d of drives) roots.push({ label: 'Portable install (' + d + ')', path: path.join(d + path.sep, 'ComfyUI') });
-  roots.push({ label: 'Program folder', path: path.join(localAppData, 'Programs'), programFolder: true });
+  if (process.platform === 'win32' || o.localAppData) roots.push({ label: 'Program folder', path: path.join(localAppData, 'Programs'), programFolder: true });
   return roots;
 }
 
@@ -113,7 +130,7 @@ const SCAN_CUSTOM_NODES_RELS = ['custom_nodes', 'ComfyUI/custom_nodes'];
 function readDesktopConfig(overrides) {
   const o = overrides || {};
   const home = o.home || os.homedir();
-  const appData = o.appData || process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
+  const appData = o.appData || defaultAppData(home);
   const out = { basePath: null, modelPaths: null, configFile: null, extraModelsFile: null };
   const cfgFile = path.join(appData, 'ComfyUI', 'config.json');
   try {
@@ -246,7 +263,7 @@ function findUvCacheTemplateDirs(localAppData) {
   return out;
 }
 
-// Scan the standard Windows locations for a ComfyUI install.
+// Scan the standard locations for a ComfyUI install.
 // Filesystem only, synchronous, fast and bounded: only the listed
 // candidate roots are checked, no whole-drive walk. Returns
 // { ok, roots, workflowsDir, desktopExe, templateDirs,
@@ -266,7 +283,7 @@ function findUvCacheTemplateDirs(localAppData) {
 function scanComfyui(overrides) {
   const o = overrides || {};
   const home = o.home || os.homedir();
-  const localAppData = o.localAppData || process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
+  const localAppData = o.localAppData || defaultLocalAppData(home);
   const roots = comfyuiCandidateRoots(overrides);
   roots.push({ label: 'ComfyUI Desktop shared models', path: path.join(localAppData, 'Comfy-Desktop', 'ComfyUI-Shared') });
   roots.push({ label: 'ComfyUI Desktop installs', path: path.join(localAppData, 'Comfy-Desktop', 'ComfyUI-Installs'), programFolder: 'all' });

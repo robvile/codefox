@@ -30,6 +30,12 @@ check('sidebar footer shows 0.21.6', fs.readFileSync(path.join(root, 'index.html
 check('installer has one unversioned name', pkg.build && pkg.build.artifactName === 'CodeFox-Setup.${ext}', 'got ' + (pkg.build && pkg.build.artifactName));
 check('build scripts clean dist first', typeof pkg.scripts['build:win'] === 'string' && pkg.scripts['build:win'].includes('npm run clean'));
 check('package.json has test script', typeof pkg.scripts.test === 'string' && pkg.scripts.test.includes('test/smoke.js'));
+check('linux build never publishes', pkg.scripts['build:linux'].includes('electron-builder --linux --publish never'));
+check('linux artifact is versioned and space-free', pkg.build.linux.artifactName === 'CodeFox-${version}.${ext}' && pkg.build.productName === 'CodeFox');
+check('linux desktop entry names CodeFox', pkg.build.linux.desktop.Name === 'CodeFox' && pkg.build.linux.desktop.StartupWMClass === 'CodeFox');
+check('deb after-install fixes the sandbox', pkg.build.deb.afterInstall === 'build-resources/linux-after-install.sh'
+  && fs.readFileSync(path.join(root, 'build-resources', 'linux-after-install.sh'), 'utf8').includes('chmod 4755')
+  && fs.readFileSync(path.join(root, 'build-resources', 'linux-after-install.sh'), 'utf8').includes('/opt/CodeFox/chrome-sandbox'));
 
 // 3. No occurrence of the forbidden word (case-insensitive) in any
 // tracked text file, excluding .git and node_modules. The Unity
